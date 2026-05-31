@@ -1,0 +1,29 @@
+# 运行时配置（含个人 open_id / chat_id，绝不能 commit）
+config.sh
+*.local.sh
+
+# 状态、日志、锁
+processed.txt
+*.log
+.lock.d/
+*.lock
+
+# 产物（会议内容隐私，绝不能 commit）
+output/
+meeting/
+minutes/
+
+# macOS
+.DS_Store
+._*
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 临时文件
+*.tmp
+*.bak
+.cache/

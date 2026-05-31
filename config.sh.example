@@ -1,0 +1,24 @@
+# 飞书妙记 cron 配置模板
+# 复制到 ~/.config/feishu-miaoji/config.sh 后按下面注释填写
+
+# 两份产物（transcript.md + html）的输出目录
+OUTPUT_DIR="$HOME/Dropbox/meeting"
+
+# 通知目标
+# - oc_xxx = 群 chat_id（飞书群消息会弹通知；推荐建一个"自言自语"群）
+# - ou_xxx = 用户 open_id P2P（注意：飞书对"自己 P2P"默认不弹通知）
+# 取法：
+#   建群后跑 `lark-cli im +chat-list --as user --format json | jq '.data.chats[]'`
+#   找你建的群的 chat_id
+NOTIFY_TARGET="oc_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# 每次脚本执行最多处理多少条妙记
+# 首次全量历史时建议 10（避免 Claude credits 一次性烧太多）
+# 历史消化完后可以调到 30
+MAX_PER_RUN=10
+
+# 时间窗模式
+# - true  = 首次全量：按月切片回溯 24 个月，把所有历史妙记拉一遍
+# - false = 增量模式：只查最近 7 天，cron 每天跑一次就够
+# 历史处理完后请改成 false
+BACKFILL=true
