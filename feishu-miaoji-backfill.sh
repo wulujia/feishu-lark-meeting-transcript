@@ -16,7 +16,7 @@ LOG="$HOME/.config/feishu-miaoji/backfill.log"
 
 # 复用 daily 的 config（拿 NOTIFY_TARGET 发完成通知）
 if [[ ! -f "$CONFIG_FILE" ]]; then
-    echo "ERROR: 缺少 $CONFIG_FILE，请先按 docs/deploy.md 部署" >&2
+    echo "ERROR: 缺少 ${CONFIG_FILE}，请先按 docs/deploy.md 部署" >&2
     exit 1
 fi
 # shellcheck source=/dev/null

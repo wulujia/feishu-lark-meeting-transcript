@@ -43,7 +43,7 @@ sanity_check() {
 
     mkdir -p "$CONFIG_DIR"
     if [[ ! -f "$CONFIG_FILE" ]]; then
-        err "缺少 $CONFIG_FILE，请参考 $SCRIPT_DIR/feishu-miaoji-config.sh.example 创建"
+        err "缺少 ${CONFIG_FILE}，请参考 $SCRIPT_DIR/feishu-miaoji-config.sh.example 创建"
         exit 1
     fi
     # 环境变量优先于 config.sh，便于 debug：
@@ -257,7 +257,7 @@ main() {
         log "0 new minutes"
         return
     fi
-    log "发现 $total 条新妙记（处理上限 $MAX_PER_RUN）"
+    log "发现 $total 条新妙记（处理上限 ${MAX_PER_RUN}）"
 
     # 3. 截到 MAX_PER_RUN（保持时间倒序：最新优先）
     local batch
@@ -293,7 +293,7 @@ acquire_lock() {
     local old_pid
     old_pid=$(cat "$LOCK_DIR/pid" 2>/dev/null || echo "")
     if [[ -n "$old_pid" ]] && kill -0 "$old_pid" 2>/dev/null; then
-        echo "feishu-miaoji-daily.sh 已在运行（PID $old_pid）" >&2
+        echo "feishu-miaoji-daily.sh 已在运行（PID ${old_pid}）" >&2
         return 1
     fi
     # stale lock：上次跑挂了没清锁，强制清掉
