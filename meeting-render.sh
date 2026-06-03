@@ -472,10 +472,16 @@ HTMLHEAD
 # Claude 返回的 body 直接追加
 echo "$BODY" >> "$OUTPUT_FILE"
 
-# 收尾
+# 收尾：footer 只放会议的具体时间（CREATED_AT），不再放署名
+if [[ -n "$CREATED_AT" ]]; then
+    FOOTER_HTML="<span class=\"accent\">●</span> 会议时间 · ${CREATED_AT}"
+else
+    FOOTER_HTML=""
+fi
+
 cat >> "$OUTPUT_FILE" <<HTMLFOOT
 <div class="footer">
-    <span class="accent">●</span> 由 Claude 整理自飞书妙记
+    ${FOOTER_HTML}
 </div>
 </div>
 </body>
