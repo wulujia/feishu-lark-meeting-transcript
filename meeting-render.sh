@@ -23,7 +23,10 @@ TRANSCRIPT=$(cat "$INPUT_FILE")
 # === Claude 整理：直接输出语义化 HTML body ===
 # 关键设计：限定可用的 class 集合，Claude 只能从这个集合选，不会发明野标签
 # 输出**只是 body 内容**，不带 <html>/<head>/<body> 包装
-BODY=$(claude -p "你是资深会议纪要编辑。把下面的飞书妙记 transcript 整理成结构清晰的 HTML body（**不要** <html>/<head>/<body>/<style> 包装，只输出 body 内的内容）。
+# claude 调用失败时把真实错误写进 stderr（→ cron.log）。cron 环境常见：未登录，
+# claude 凭据在 macOS Keychain 中，cron 独立 session 读不到 → "Not logged in"。
+CLAUDE_ERR="$(mktemp)"
+if ! BODY=$(claude -p "你是资深会议纪要编辑。把下面的飞书妙记 transcript 整理成结构清晰的 HTML body（**不要** <html>/<head>/<body>/<style> 包装，只输出 body 内的内容）。
 
 ## 输出要求
 
@@ -80,7 +83,16 @@ BODY=$(claude -p "你是资深会议纪要编辑。把下面的飞书妙记 tran
 
 ${TRANSCRIPT}
 
-直接输出 HTML，不要解释。第一行从 <div class=\"intro-card\"> 开始。")
+直接输出 HTML，不要解释。第一行从 <div class=\"intro-card\"> 开始。" 2>"$CLAUDE_ERR"); then
+    echo "ERROR: claude -p 调用失败" >&2
+    echo "  claude stdout: ${BODY}" >&2
+    echo "  claude stderr: $(cat "$CLAUDE_ERR" 2>/dev/null)" >&2
+    echo "  cron 常见原因：未登录（凭据在 keychain，cron 读不到）。" >&2
+    echo "  解决：终端运行 'claude setup-token'，把 token 写入 config.sh 的 CLAUDE_CODE_OAUTH_TOKEN（需 export）。" >&2
+    rm -f "$CLAUDE_ERR"
+    exit 1
+fi
+rm -f "$CLAUDE_ERR"
 
 # === 组装完整 HTML：包装 head + style + body ===
 cat > "$OUTPUT_FILE" <<HTMLHEAD
