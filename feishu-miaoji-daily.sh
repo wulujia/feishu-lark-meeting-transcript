@@ -13,6 +13,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_DIR="$HOME/.config/feishu-miaoji"
 CONFIG_FILE="$CONFIG_DIR/config.sh"
 STATE_FILE="$CONFIG_DIR/processed.txt"
+# Failed tokens: retried every run, so they do not drop out of the 7-day window
+FAILED_FILE="$CONFIG_DIR/failed.txt"
 LOG_FILE="$CONFIG_DIR/cron.log"
 LOCK_DIR="$CONFIG_DIR/.lock.d"
 MEETING_RENDER="$SCRIPT_DIR/meeting-render.sh"
@@ -60,7 +62,7 @@ sanity_check() {
     BACKFILL="${BACKFILL:-false}"
 
     mkdir -p "$OUTPUT_DIR"
-    touch "$STATE_FILE"
+    touch "$STATE_FILE" "$FAILED_FILE"
 }
 
 # === 时间窗口生成（每行 "start end"，YYYY-MM-DD 格式） ===
@@ -93,7 +95,8 @@ fetch_candidates() {
             [[ -n "$page_token" ]] && args+=(--page-token "$page_token")
 
             local resp
-            if ! resp=$(lark-cli minutes +search "${args[@]}" 2>>"$LOG_FILE"); then
+            # Strip raw control chars: some titles contain them and jq rejects the JSON
+            if ! resp=$(lark-cli minutes +search "${args[@]}" 2>>"$LOG_FILE" | tr -d '\000-\037'); then
                 err "minutes +search 失败: $start ~ $end"
                 break
             fi
@@ -165,7 +168,8 @@ process_one() {
     cp "$src" "$transcript_md"
 
     # 调 meeting-render.sh：Claude 直接输出 semantic HTML body + 学术阅读风 CSS
-    if ! bash "$MEETING_RENDER" "$transcript_md" "$html" "$title" "$created_at" 2>>"$LOG_FILE"; then
+    # </dev/null: claude -p reads stdin and would eat the remaining tokens of the batch loop
+    if ! bash "$MEETING_RENDER" "$transcript_md" "$html" "$title" "$created_at" </dev/null 2>>"$LOG_FILE"; then
         err "meeting-render.sh 失败 $token"
         notify_failure "$title" "Claude 处理或 HTML 渲染失败"
         return 1
@@ -236,7 +240,7 @@ main() {
 
     # 1. 拉所有候选 token（去重；search 顺序已是按时间倒序，跨时间窗保序）
     local all_tokens
-    all_tokens=$(fetch_candidates | awk '!seen[$0]++' || true)
+    all_tokens=$( { fetch_candidates; cat "$FAILED_FILE"; } | awk '!seen[$0]++' || true)
     if [[ -z "$all_tokens" ]]; then
         log "时间窗内 0 条妙记"
         return
@@ -275,6 +279,7 @@ main() {
             ok=$((ok + 1))
         else
             fail=$((fail + 1))
+            grep -Fxq "$tok" "$FAILED_FILE" || echo "$tok" >> "$FAILED_FILE"
         fi
         sleep 1
     done <<< "$batch"
