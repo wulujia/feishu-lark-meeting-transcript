@@ -94,6 +94,15 @@ ${TRANSCRIPT}
 fi
 rm -f "$CLAUDE_ERR"
 
+# Validate model output before it can replace a page or trigger success.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+printf '%s' "$BODY" | python3 "$SCRIPT_DIR/20261117-validate-body.py"
+
+# Write beside the destination so replacement is atomic.
+FINAL_OUTPUT="$OUTPUT_FILE"
+OUTPUT_FILE="$(mktemp "${FINAL_OUTPUT}.tmp.XXXXXX")"
+trap 'rm -f "$OUTPUT_FILE"' EXIT
+
 # === 组装完整 HTML：包装 head + style + body ===
 cat > "$OUTPUT_FILE" <<HTMLHEAD
 <!DOCTYPE html>
@@ -487,11 +496,13 @@ echo "$BODY" >> "$OUTPUT_FILE"
 # 收尾
 cat >> "$OUTPUT_FILE" <<HTMLFOOT
 <div class="footer">
-    <span class="accent">●</span> 由 Claude 整理自飞书妙记
+    <span class="accent">●</span> 整理自飞书妙记
 </div>
 </div>
 </body>
 </html>
 HTMLFOOT
 
-echo "✓ HTML 已生成: $OUTPUT_FILE"
+mv -f "$OUTPUT_FILE" "$FINAL_OUTPUT"
+trap - EXIT
+echo "✓ HTML 已生成: $FINAL_OUTPUT"
